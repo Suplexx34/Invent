@@ -1,11 +1,121 @@
-@import 'tailwindcss';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
+@layer base {
+    body {
+        @apply bg-brand-bg text-brand-dark font-sans antialiased;
+    }
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    h1, h2, h3, h4, h5, h6 {
+        @apply font-heading;
+    }
+}
+
+@layer components {
+    .glass-card {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Form Breeze di atas kartu kaca gelap (halaman login/register) */
+    .auth-glass label { color: #fff; }
+    .auth-glass .text-gray-600,
+    .auth-glass .text-gray-700,
+    .auth-glass .text-gray-900 { color: rgba(255, 255, 255, 0.8); }
+    .auth-glass a:hover { color: #E8D9B5; }
+    .auth-glass .text-red-600 { color: #fca5a5; }
+    .auth-glass .text-brand-green { color: #E8D9B5; }
+    .auth-glass .bg-brand-green {
+        background-color: #E8D9B5;
+        color: #2F5D50;
+        font-weight: 700;
+        box-shadow: 0 0 30px rgba(232, 217, 181, 0.3);
+        transition: all 0.3s;
+    }
+    .auth-glass .bg-brand-green:hover {
+        background-color: #fff;
+        transform: scale(1.05);
+    }
+
+    /* BARU: tombol dan form untuk halaman aplikasi (halaman barang) */
+    .btn-brand {
+        @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-green px-7 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-green-dark hover:shadow-md active:translate-y-0 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/40 focus-visible:ring-offset-2;
+    }
+
+    .btn-ghost {
+        @apply inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-7 py-3.5 text-sm font-semibold text-brand-dark transition-all duration-300 hover:border-brand-green hover:text-brand-green focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/40;
+    }
+
+    .field-label {
+        @apply block text-xs font-semibold tracking-tight text-brand-dark;
+    }
+
+    .field-input {
+        @apply mt-2 block w-full rounded-2xl border border-gray-200 bg-white px-5 py-3.5 text-sm font-light text-brand-dark placeholder:text-gray-400 transition focus:border-brand-green focus:outline-none focus:ring-2 focus:ring-brand-green/30;
+    }
+}
+
+::selection {
+    background-color: #2F5D50;
+    color: #fff;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #F8F6F2; }
+::-webkit-scrollbar-thumb { background: #E8D9B5; border-radius: 4px; }
+
+@keyframes float {
+    0% { transform: translateY(0px) rotate(2deg); }
+    50% { transform: translateY(-15px) rotate(1deg); }
+    100% { transform: translateY(0px) rotate(2deg); }
+}
+.animate-float { animation: float 6s ease-in-out infinite; }
+
+@keyframes glow {
+    0% { box-shadow: 0 0 10px rgba(232, 217, 181, 0.2); border-color: rgba(255,255,255,0.2); }
+    50% { box-shadow: 0 0 30px rgba(232, 217, 181, 0.6); border-color: rgba(232,217,181,0.5); }
+    100% { box-shadow: 0 0 10px rgba(232, 217, 181, 0.2); border-color: rgba(255,255,255,0.2); }
+}
+.animate-glow { animation: glow 3s infinite; }
+
+@keyframes marquee {
+    0% { transform: translateX(0%); }
+    100% { transform: translateX(-50%); }
+}
+.animate-marquee { animation: marquee 25s linear infinite; }
+
+/* BARU: animasi masuk halaman aplikasi (pengganti AOS fade-up) */
+@keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.animate-rise { animation: rise 0.6s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-rise { animation: none; }
+}
+
+.reveal-on-hover .reveal-content {
+    max-height: 0;
+    opacity: 0;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+.reveal-on-hover:hover .reveal-content {
+    max-height: 250px;
+    opacity: 1;
+    margin-top: 1rem;
+}
+
+/* BARU (Tahap 4b): sorotan singkat pada baris yang berubah lewat realtime */
+@keyframes row-flash {
+    from { background-color: rgba(232, 217, 181, 0.75); }
+    to   { background-color: rgba(232, 217, 181, 0); }
+}
+.row-flash { animation: row-flash 1.8s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+    .row-flash { animation: none; }
 }
