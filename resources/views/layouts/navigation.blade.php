@@ -17,6 +17,12 @@
                     <x-nav-link :href="route('items.index')" :active="request()->routeIs('items.*')">
                         {{ __('Barang') }}
                     </x-nav-link>
+
+                    @if (auth()->user()?->isOwner())
+                        <x-nav-link :href="route('manager.roles.index')" :active="request()->routeIs('manager.roles.*')">
+                            Kelola Peran
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
