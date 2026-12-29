@@ -1,63 +1,11 @@
-name: Deploy Inventaris to Shared Hosting
-
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Setup PHP 8.3
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: mbstring, xml, ctype, json, bcmath, pdo_mysql, fileinfo, openssl
-          coverage: none
-
-      - name: Install Composer Dependencies (Production)
-        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Build Frontend Assets (Vite)
-        run: |
-          npm ci
-          npm run build
-
-      - name: Siapkan Folder Deploy Public (Sesuaikan Path index.php)
-        run: |
-          mkdir -p _deploy_public
-          cp -r public/. _deploy_public/
-          sed -i "s|/../storage/|/../inventaris/storage/|g" _deploy_public/index.php
-          sed -i "s|/../vendor/|/../inventaris/vendor/|g" _deploy_public/index.php
-          sed -i "s|/../bootstrap/|/../inventaris/bootstrap/|g" _deploy_public/index.php
-
-      - name: Install lftp
-        run: sudo apt-get update && sudo apt-get install -y lftp
-
-      - name: Upload Core Laravel ke /inventaris dan Public ke /public_html
-        env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          FTP_PORT: ${{ secrets.FTP_PORT }}
-        run: |
+run: |
           lftp -p "${FTP_PORT:-21}" -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" << 'EOF'
+          set ftp:ssl-allow no
+          set ftp:passive-mode true
           set ssl:verify-certificate no
-          set net:timeout 30
-          set net:max-retries 3
-          set net:reconnect-interval-base 5
+          set net:timeout 20
+          set net:max-retries 2
+          set net:reconnect-interval-base 3
 
           mkdir -p /inventaris
           mkdir -p /public_html
