@@ -4,63 +4,53 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\StoreOnboardingService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use App\Models\Tenant;
-use Illuminate\Support\Facades\DB;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Display the registration view.
-     */
     public function create(): View
     {
-        return view('auth.register');
+        return view('auth.register', [
+            'businessTypes' => array_keys(StoreOnboardingService::businessTemplates()),
+        ]);
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws ValidationException
-     */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, StoreOnboardingService $onboarding): RedirectResponse
     {
-        $request->validate([
-            'tenant_name' => ['required', 'string', 'max:255'],
-            'name' => ['required', 'string', 'max:255'],
+        $allowedTypes = array_merge(
+            array_keys(StoreOnboardingService::businessTemplates()),
+            ['Lainnya']
+        );
+
+        $validated = $request->validate([
+            'tenant_name' => ['required', 'string', 'max:120'],
+            'business_type' => ['required', 'string', Rule::in($allowedTypes)],
+            'custom_business_type' => ['nullable', 'required_if:business_type,Lainnya', 'string', 'max:60'],
+            'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'tenant_name.required' => 'Nama toko wajib diisi.',
+            'business_type.required' => 'Silakan pilih jenis toko Anda.',
+            'custom_business_type.required_if' => 'Tuliskan jenis toko Anda karena memilih opsi Lainnya.',
+            'name.required' => 'Nama pemilik (CEO/Manajer) wajib diisi.',
+            'email.unique' => 'Email ini sudah terdaftar. Silakan gunakan email lain atau login.',
         ]);
 
-        // Toko dan pemiliknya dibuat bersamaan: gagal salah satu, batal keduanya.
-        $user = DB::transaction(function () use ($request) {
-            $tenant = Tenant::create(['name' => $request->tenant_name]);
+        $owner = $onboarding->registerStoreOwner($validated);
 
-            // Lewat relasi, tenant_id terisi otomatis sehingga tidak perlu
-            // dibuka di $fillable User.
-            $owner = $tenant->users()->create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-            ]);
+        event(new Registered($owner));
 
-            // BARU: pendaftar toko otomatis menjadi Manajer.
-            $owner->assignRole('Manajer');
+        Auth::login($owner);
 
-            return $owner;
-        });
-
-        event(new Registered($user));
-
-        Auth::login($user);
-
-        return redirect(route('dashboard', absolute: false));
+        return redirect(route('dashboard', absolute: false))
+            ->with('status', 'Toko berhasil dibuat! Template kategori dan satuan awal sudah otomatis disiapkan.');
     }
 }

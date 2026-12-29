@@ -2,27 +2,21 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Services\StoreOnboardingService;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-        
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
-
         $this->call(RolePermissionSeeder::class);
+
+        app(StoreOnboardingService::class)->registerStoreOwner([
+            'tenant_name' => 'Warung Berkah Demo',
+            'business_type' => 'Warung Kelontong',
+            'name' => 'Pemilik Demo',
+            'email' => 'owner@demo.test',
+            'password' => 'password123',
+        ]);
     }
 }
