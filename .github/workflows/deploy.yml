@@ -53,34 +53,18 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_PORT: ${{ secrets.FTP_PORT }}
         run: |
-          lftp -p "${FTP_PORT:-21}" -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" << 'EOF'
-          set ftp:ssl-allow no
-          set ftp:passive-mode true
-          set ssl:verify-certificate no
-          set net:timeout 20
-          set net:max-retries 2
-          set net:reconnect-interval-base 3
-
-          mkdir -p /inventaris
-          mkdir -p /public_html
-
-          mirror -R --only-newer --parallel=1 \
-            --exclude-glob .git* \
-            --exclude ^\.github/ \
-            --exclude ^node_modules/ \
-            --exclude ^tests/ \
-            --exclude ^_deploy_public/ \
-            --exclude ^\.env$ \
-            --exclude ^\.env\..* \
-            --exclude ^opencode\.json$ \
-            --exclude ^storage/logs/.*\.log$ \
-            --exclude ^storage/framework/sessions/.* \
-            --exclude ^storage/framework/views/.*\.php$ \
-            --exclude ^storage/framework/cache/data/.* \
-            ./ /inventaris
-
-          mirror -R --only-newer --parallel=1 \
-            ./_deploy_public /public_html
-
-          bye
-          EOFs
+          lftp -p "${FTP_PORT:-21}" -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" -e "
+          set ftp:ssl-allow true;
+          set ftp:ssl-protect-data true;
+          set ftp:passive-mode true;
+          set ssl:verify-certificate no;
+          set net:timeout 20;
+          set net:max-retries 2;
+          set net:reconnect-interval-base 3;
+          mkdir -p /inventaris;
+          mkdir -p /public_html;
+          mirror -R --ignore-time --parallel=4 --exclude-glob .git* --exclude ^\.github/ --exclude ^node_modules/ --exclude ^tests/ --exclude ^_deploy_public/ --exclude ^\.env$ --exclude ^\.env\..* --exclude ^opencode\.json$ --exclude ^storage/logs/.*\.log$ --exclude ^storage/framework/sessions/.* --exclude ^storage/framework/views/.*\.php$ --exclude ^storage/framework/cache/data/.* ./ /inventaris;
+          mirror -R --ignore-time --parallel=4 ./_deploy_public /public_html;
+          mirror -R --delete --parallel=4 ./public/build /inventaris/public/build;
+          mirror -R --delete --parallel=4 ./_deploy_public/build /public_html/build;
+          bye"
