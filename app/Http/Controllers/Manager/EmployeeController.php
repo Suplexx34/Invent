@@ -83,7 +83,8 @@ class EmployeeController extends Controller
         $token = $this->generateUniqueToken($tenant->code, $role->name);
 
         DB::transaction(function () use ($tenant, $validated, $role, $token) {
-            $employee = User::create([
+            $employee = new User();
+            $employee->forceFill([
                 'tenant_id' => $tenant->id,
                 'name' => $validated['name'],
                 'email' => null,
@@ -91,7 +92,7 @@ class EmployeeController extends Controller
                 'is_owner' => false,
                 'login_token' => $token,
                 'is_active' => true,
-            ]);
+            ])->save();
 
             $employee->assignRole($role);
         });

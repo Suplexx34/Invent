@@ -196,7 +196,8 @@ class EmployeeTokenLoginController extends Controller
 
         $deviceId = $this->resolveDeviceId($request);
 
-        DeviceTransferRequest::withoutGlobalScopes()->create([
+        $transferRequest = new DeviceTransferRequest();
+        $transferRequest->forceFill([
             'tenant_id' => $employee->tenant_id,
             'user_id' => $employee->id,
             'requested_device_id' => $deviceId,
@@ -204,7 +205,7 @@ class EmployeeTokenLoginController extends Controller
             'requested_ip' => $request->ip(),
             'reason' => $validated['reason'] ?: null,
             'status' => 'pending',
-        ]);
+        ])->save();
 
         return redirect()
             ->route('employee.login')
