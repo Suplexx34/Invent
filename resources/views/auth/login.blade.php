@@ -51,6 +51,13 @@
                 Daftar sekarang
             </a>
         </div>
+        <div class="mt-3 text-center text-sm text-white/80">
+            Karyawan toko?
+            <a href="{{ route('employee.login') }}"
+               class="font-semibold text-amber-200 hover:text-amber-100 underline underline-offset-4 transition">
+                Login dengan Token
+            </a>
+        </div>
     @endif
     </form>
 </x-guest-layout>

@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\EmployeeTokenLoginController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -21,6 +22,22 @@ Route::middleware('guest')->group(function () {
         ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    // Login Karyawan (Token, PIN Opsional & Permintaan Pindah Perangkat)
+    Route::get('login/employee', [EmployeeTokenLoginController::class, 'create'])
+        ->name('employee.login');
+
+    Route::post('login/employee', [EmployeeTokenLoginController::class, 'verifyToken'])
+        ->name('employee.login.verify');
+
+    Route::get('login/employee/pin', [EmployeeTokenLoginController::class, 'showPin'])
+        ->name('employee.pin.show');
+
+    Route::post('login/employee/pin', [EmployeeTokenLoginController::class, 'submitPin'])
+        ->name('employee.pin.submit');
+
+    Route::post('login/employee/transfer-request', [EmployeeTokenLoginController::class, 'requestTransfer'])
+        ->name('employee.transfer.request');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');

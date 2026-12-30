@@ -36,12 +36,23 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+        $isEmployee = $user && ! $user->is_owner;
+
+        if ($isEmployee) {
+            $user->forceFill([
+                'active_session_id' => null,
+                'active_device_id' => null,
+                'active_device_name' => null,
+            ])->save();
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect()->route($isEmployee ? 'employee.login' : 'login');
     }
 }

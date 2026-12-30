@@ -22,6 +22,10 @@
                         <x-nav-link :href="route('manager.roles.index')" :active="request()->routeIs('manager.roles.*')">
                             Kelola Peran
                         </x-nav-link>
+
+                        <x-nav-link :href="route('manager.employees.index')" :active="request()->routeIs('manager.employees.*')">
+                            Kelola Karyawan
+                        </x-nav-link>
                     @endif
                 </div>
             </div>
@@ -60,6 +64,17 @@
                 </x-dropdown>
             </div>
 
+            <!-- Tombol Keluar (Desktop) -->
+            <div class="hidden sm:flex sm:items-center sm:ms-4">
+                <form method="POST" action="{{ route('logout') }}" class="inline-flex items-center">
+                    @csrf
+                    <button type="submit"
+                        class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 transition">
+                        Keluar
+                    </button>
+                </form>
+            </div>
+
             <!-- Hamburger -->
             <div class="-me-2 flex items-center sm:hidden">
                 <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-lg text-gray-600 hover:text-brand-green hover:bg-brand-cream/30 focus:outline-none focus:bg-brand-cream/30 focus:text-brand-green transition duration-150 ease-in-out">
@@ -82,6 +97,12 @@
             <x-responsive-nav-link :href="route('items.index')" :active="request()->routeIs('items.*')">
                 {{ __('Barang') }}
             </x-responsive-nav-link>
+
+            @if (auth()->user()?->isOwner())
+                <x-responsive-nav-link :href="route('manager.employees.index')" :active="request()->routeIs('manager.employees.*')">
+                    Kelola Karyawan
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->
@@ -101,9 +122,9 @@
                     @csrf
 
                     <x-responsive-nav-link :href="route('logout')"
-                            onclick="event.preventDefault();
-                                        this.closest('form').submit();">
-                        {{ __('Log Out') }}
+                            onclick="event.preventDefault(); this.closest('form').submit();"
+                            class="text-red-600 font-semibold">
+                        Keluar
                     </x-responsive-nav-link>
                 </form>
             </div>

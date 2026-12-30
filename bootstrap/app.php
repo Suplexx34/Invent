@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureOwner;
+use App\Http\Middleware\EnsureSingleDeviceSession;
 use App\Http\Middleware\EnsureTenantContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant' => EnsureTenantContext::class,
             'owner' => EnsureOwner::class,
+            'single.device' => EnsureSingleDeviceSession::class,
             'permission' => PermissionMiddleware::class,
         ]);
     })
