@@ -5,17 +5,21 @@ namespace App\Http\Controllers\Manager;
 use App\Http\Controllers\Controller;
 use App\Models\DeviceTransferRequest;
 use App\Models\User;
+use App\Services\OperationalAuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
 class EmployeeController extends Controller
 {
+    public function __construct(
+        private readonly OperationalAuditLogger $auditLogger
+    ) {}
+
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', User::class);
@@ -82,7 +86,7 @@ class EmployeeController extends Controller
 
         $token = $this->generateUniqueToken($tenant->code, $role->name);
 
-        DB::transaction(function () use ($tenant, $validated, $role, $token) {
+        DB::transaction(function () use ($request, $tenant, $validated, $role, $token) {
             $employee = new User();
             $employee->forceFill([
                 'tenant_id' => $tenant->id,
@@ -95,6 +99,16 @@ class EmployeeController extends Controller
             ])->save();
 
             $employee->assignRole($role);
+
+            $this->auditLogger->log(
+                $request,
+                'employee.created',
+                "Menambahkan karyawan {$employee->name} dengan peran {$role->name}.",
+                'User',
+                $employee->id,
+                null,
+                ['name' => $employee->name, 'role' => $role->name]
+            );
         });
 
         return back()->with('success', "Karyawan {$validated['name']} berhasil dibuat dengan token: {$token}");
@@ -104,9 +118,10 @@ class EmployeeController extends Controller
     {
         Gate::authorize('manageEmployee', $employee);
 
-        $newStatus = ! $employee->is_active;
+        $oldStatus = (bool) $employee->is_active;
+        $newStatus = ! $oldStatus;
 
-        DB::transaction(function () use ($employee, $newStatus) {
+        DB::transaction(function () use ($request, $employee, $oldStatus, $newStatus) {
             if (! $newStatus) {
                 $this->terminateSession($employee);
             }
@@ -115,6 +130,16 @@ class EmployeeController extends Controller
                 'is_active' => $newStatus,
                 'active_session_id' => $newStatus ? $employee->active_session_id : null,
             ])->save();
+
+            $this->auditLogger->log(
+                $request,
+                $newStatus ? 'employee.activated' : 'employee.revoked',
+                ($newStatus ? 'Mengaktifkan kembali' : 'Mencabut/menonaktifkan')." token karyawan {$employee->name}.",
+                'User',
+                $employee->id,
+                ['is_active' => $oldStatus],
+                ['is_active' => $newStatus]
+            );
         });
 
         $message = $newStatus
@@ -132,7 +157,8 @@ class EmployeeController extends Controller
         $roleName = $employee->roles->first()?->name ?? 'STF';
         $newToken = $this->generateUniqueToken($tenant->code, $roleName);
 
-        DB::transaction(function () use ($employee, $newToken) {
+        DB::transaction(function () use ($request, $employee, $newToken) {
+            $oldDevice = $employee->active_device_name;
             $this->terminateSession($employee);
 
             $employee->forceFill([
@@ -142,6 +168,16 @@ class EmployeeController extends Controller
                 'active_device_id' => null,
                 'active_device_name' => null,
             ])->save();
+
+            $this->auditLogger->log(
+                $request,
+                'employee.token_regenerated',
+                "Membuat ulang token untuk karyawan {$employee->name} dan memutus sesi perangkat lama.",
+                'User',
+                $employee->id,
+                ['active_device_name' => $oldDevice],
+                ['active_device_name' => null]
+            );
         });
 
         return back()->with('success', "Token baru untuk {$employee->name}: {$newToken}. Sesi perangkat lama telah diputus.");
@@ -151,7 +187,8 @@ class EmployeeController extends Controller
     {
         Gate::authorize('manageEmployee', $employee);
 
-        DB::transaction(function () use ($employee) {
+        DB::transaction(function () use ($request, $employee) {
+            $oldDevice = $employee->active_device_name;
             $this->terminateSession($employee);
 
             $employee->forceFill([
@@ -159,6 +196,16 @@ class EmployeeController extends Controller
                 'active_device_id' => null,
                 'active_device_name' => null,
             ])->save();
+
+            $this->auditLogger->log(
+                $request,
+                'employee.device_reset',
+                "Mereset perangkat aktif karyawan {$employee->name}.",
+                'User',
+                $employee->id,
+                ['active_device_name' => $oldDevice],
+                ['active_device_name' => null]
+            );
         });
 
         return back()->with('success', "Perangkat {$employee->name} berhasil dilepas. Karyawan kini bisa langsung login di perangkat baru.");

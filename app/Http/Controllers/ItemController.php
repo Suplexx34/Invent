@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\ItemChanged;
 use App\Http\Requests\ItemRequest;
 use App\Models\Item;
+use App\Services\OperationalAuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,10 @@ use Illuminate\View\View;
 
 class ItemController extends Controller
 {
+    public function __construct(
+        private readonly OperationalAuditLogger $auditLogger
+    ) {}
+
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', Item::class);
@@ -111,11 +116,31 @@ class ItemController extends Controller
             ->with('conflict', $this->conflictRows($data, $latest));
     }
 
-    public function destroy(Item $item): RedirectResponse
+    public function destroy(Request $request, Item $item): RedirectResponse
     {
         Gate::authorize('delete', $item);
 
-        $item->delete(); // soft delete
+        $snapshot = [
+            'sku' => $item->sku,
+            'name' => $item->name,
+            'quantity' => $item->quantity,
+            'unit_price' => $item->unit_price,
+        ];
+
+        DB::transaction(function () use ($request, $item, $snapshot) {
+            $item->delete(); // soft delete
+
+            $this->auditLogger->log(
+                $request,
+                'item.deleted',
+                "Menghapus barang {$item->name} (SKU: {$item->sku}, stok terakhir: {$item->quantity}).",
+                'Item',
+                $item->id,
+                $snapshot,
+                null
+            );
+        });
+
         $this->broadcastChange($item, 'deleted');
 
         return redirect()

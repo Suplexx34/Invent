@@ -2,10 +2,13 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\Manager\AuditLogController;
 use App\Http\Controllers\Manager\DeviceTransferRequestController;
 use App\Http\Controllers\Manager\EmployeeController;
 use App\Http\Controllers\Manager\RoleController;
+use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\WarehouseController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -21,6 +24,21 @@ Route::middleware(['auth', 'tenant', 'single.device'])->group(function () {
 
     Route::resource('items', ItemController::class)->except('show');
 
+    // Modul Kasir (POS) — Terkunci permission pos.operate
+    Route::middleware('permission:pos.operate')->prefix('pos')->name('pos.')->group(function () {
+        Route::get('/', [PosController::class, 'index'])->name('index');
+        Route::post('/', [PosController::class, 'store'])->name('store');
+        Route::post('/{referenceCode}/void', [PosController::class, 'void'])->name('void');
+    });
+
+    // Modul Gudang (Restock & Stock Opname) — Terkunci permission warehouse.operate
+    Route::middleware('permission:warehouse.operate')->prefix('warehouse')->name('warehouse.')->group(function () {
+        Route::get('/', [WarehouseController::class, 'index'])->name('index');
+        Route::post('/restock', [WarehouseController::class, 'restock'])->name('restock');
+        Route::post('/opname', [WarehouseController::class, 'opname'])->name('opname');
+    });
+
+    // Khusus CEO / Manager (Owner)
     Route::middleware('owner')->prefix('manager')->name('manager.')->group(function () {
         Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
         Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
@@ -39,6 +57,9 @@ Route::middleware(['auth', 'tenant', 'single.device'])->group(function () {
             ->name('device-transfers.approve');
         Route::post('/device-transfer-requests/{deviceTransferRequest}/reject', [DeviceTransferRequestController::class, 'reject'])
             ->name('device-transfers.reject');
+
+        // Audit Log Toko
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
 });
 
