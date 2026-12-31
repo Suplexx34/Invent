@@ -41,4 +41,5 @@
             </div>
         </div>
     </body>
+    <x-toast-notifications />
 </html>
