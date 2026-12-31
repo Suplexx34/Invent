@@ -1,6 +1,6 @@
 @php
-    $canCreate = auth()->user()->can('items.create');
-    $showActions = auth()->user()->can('items.update') || auth()->user()->can('items.delete');
+    $canCreate = auth()->user()->can('create', \App\Models\Item::class);
+    $showActions = $canCreate || auth()->user()->can('items.manage');
 @endphp
 <x-app-layout>
     <x-slot name="header">
@@ -84,16 +84,16 @@
                                     @if ($showActions)
                                         <td class="whitespace-nowrap px-6 py-4 text-right sm:px-8">
                                             <div class="flex items-center justify-end gap-2">
-                                                @can('items.update')
+                                                @can('update', $item)
                                                     <a href="{{ route('items.edit', $item) }}"
-                                                    class="rounded-full px-4 py-2 text-xs font-semibold text-brand-green transition-colors hover:bg-brand-green/10">
+                                                       class="rounded-full px-4 py-2 text-xs font-semibold text-brand-green transition-colors hover:bg-brand-green/10">
                                                         Ubah
                                                     </a>
                                                 @endcan
 
-                                                @can('items.delete')
+                                                @can('delete', $item)
                                                     <form method="POST" action="{{ route('items.destroy', $item) }}"
-                                                        onsubmit="return confirm('Hapus barang ini? SKU-nya belum bisa dipakai lagi.');">
+                                                          onsubmit="return confirm('Hapus barang ini? SKU-nya belum bisa dipakai lagi.');">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit"
@@ -108,7 +108,7 @@
                                 </tr>
                             @empty
                                 <tr class="border-t border-gray-100">
-                                    <td colspan="5" class="px-6 py-16 text-center sm:px-8">
+                                    <td colspan="{{ $showActions ? 5 : 4 }}" class="px-6 py-16 text-center sm:px-8">
                                         <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-brand-cream/40 text-brand-green">
                                             <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" /></svg>
                                         </div>
@@ -119,7 +119,9 @@
                                         @else
                                             <p class="font-heading text-lg font-semibold text-brand-dark">Belum ada barang</p>
                                             <p class="mt-1 text-sm font-light text-gray-500">Mulai dengan menambahkan barang pertama toko Anda.</p>
-                                            <a href="{{ route('items.create') }}" class="btn-brand mt-6">Tambah barang pertama</a>
+                                            @if ($canCreate)
+                                                <a href="{{ route('items.create') }}" class="btn-brand mt-6">Tambah barang pertama</a>
+                                            @endif
                                         @endif
                                     </td>
                                 </tr>
